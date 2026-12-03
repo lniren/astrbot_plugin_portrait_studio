@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>影绘工作室</title>
+    <link rel="stylesheet" href="studio.css" />
+    <script defer src="studio.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1>影绘<span>工作室</span></h1>
+      <nav aria-label="工作室">
+        <button id="libraryTab" aria-pressed="true">素材库</button
+        ><button id="settingsTab" aria-pressed="false">节点与试用</button>
+      </nav>
+    </header>
+    <p id="status" role="status" aria-live="polite">正在连接 AstrBot…</p>
+    <main id="library">
+      <aside>
+        <div class="bar">
+          <h2>素材目录</h2>
+          <button id="create">＋ 新建</button>
+        </div>
+        <label
+          >筛选素材<input
+            id="search"
+            type="search"
+            placeholder="名称、别名或会话范围"
+        /></label>
+        <div id="records"></div>
+      </aside>
+      <form id="asset">
+        <h2 id="assetTitle">新建素材</h2>
+        <div class="grid">
+          <label
+            >类型<select id="kind">
+              <option value="person">人物</option>
+              <option value="style">风格</option>
+            </select></label
+          >
+          <label>主名<input id="name" required maxlength="60" /></label>
+        </div>
+        <label
+          >可见范围<input
+            id="scope"
+            required
+            placeholder="group:平台实例:群号"
+          /><small
+            >群聊和私聊的完整范围可在会话中发送 /影绘 查看。跨群共享填
+            public。</small
+          ></label
+        >
+        <label
+          >别名<input id="aliases" placeholder="多个别名用逗号分隔"
+        /></label>
+        <label id="qqLabel"
+          >绑定 QQ<input id="qq" inputmode="numeric" pattern="[0-9]{1,24}"
+        /></label>
+        <label
+          >素材描述<textarea
+            id="description"
+            rows="3"
+            maxlength="2000"
+            placeholder="人物填外貌特征，风格填色彩、笔触或质感"
+          ></textarea>
+        </label>
+        <label
+          >参考图<input
+            id="files"
+            type="file"
+            multiple
+            accept="image/png,image/jpeg,image/webp"
+          /><small>每张最多 8 MiB，一份档案最多 8 张。</small></label
+        >
+        <div id="photos"></div>
+        <div class="actions">
+          <button class="primary">保存素材</button
+          ><button type="button" id="remove" hidden>删除档案</button
+          ><button type="button" id="cancelRemove" hidden>取消</button>
+        </div>
+      </form>
+    </main>
+    <section id="settingsPane" hidden>
+      <form id="settings">
+        <h2>生图节点</h2>
+        <div class="grid" id="nodes"></div>
+        <h2>会话与画风</h2>
+        <label
+          >试用群<textarea
+            id="groups"
+            rows="2"
+            placeholder="group:平台实例:群号，每行一个"
+          ></textarea>
+        </label>
+        <label
+          >试用私聊<textarea
+            id="private_users"
+            rows="2"
+            placeholder="private:平台实例:QQ号，每行一个"
+          ></textarea>
+        </label>
+        <div class="grid">
+          <label
+            >机器人角色名<input
+              id="bot_name"
+              placeholder="填写可见人物档案名" /></label
+          ><label>普通生图默认画风<input id="default_style" /></label>
+        </div>
+        <button class="primary">保存配置</button>
+      </form>
+    </section>
+  </body>
+</html>
