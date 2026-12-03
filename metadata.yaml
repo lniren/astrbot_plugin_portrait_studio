@@ -2,5 +2,14 @@ name: astrbot_plugin_portrait_studio
 display_name: 影绘
 desc: 群聊与私聊的人物自拍、多人合照、风格参考与多图编辑。
 version: 0.1.0
-author: Portrait Studio contributors
+author: lniren
+repo: https://github.com/lniren/astrbot_plugin_portrait_studio
+category: media
+short_desc: 指定人物自拍、多人合照与多图编辑
+support_platforms:
+  - aiocqhttp
+tags:
+  - 生图
+  - 多图编辑
+  - 群聊
 astrbot_version: ">=4.30.2,<5"
