@@ -104,6 +104,25 @@ class ArchiveTest(unittest.TestCase):
         with self.assertRaises(InputError):
             service.save(dict(revision=1))
 
+    def test_thumbnail_resize_cache_and_cleanup(self):
+        """大图按比例压成轻量 WebP 缩略图并缓存，删除档案后拒绝读取旧图。"""
+        big_buf = io.BytesIO()
+        Image.new("RGBA", (640, 400), (80, 120, 220, 128)).save(big_buf, format="PNG")
+        uid = self.store.change(
+            self.form
+            | {"images": [{"upload": base64.b64encode(big_buf.getvalue()).decode()}]}
+        )
+        item = self.store.listing(GROUP)[0]
+        image_id = item["images"][0]
+        thumb = self.store.read_thumbnail(image_id, size=160)
+        with Image.open(io.BytesIO(thumb)) as img:
+            self.assertEqual(img.format, "WEBP")
+            self.assertLessEqual(max(img.size), 160)
+        self.assertIs(self.store.read_thumbnail(image_id, size=160), thumb)
+        self.store.change({"id": uid, "revision": item["revision"]}, delete=True)
+        with self.assertRaises(InputError):
+            self.store.read_thumbnail(image_id)
+
 
 class DrawingTest(unittest.IsolatedAsyncioTestCase):
     """覆盖指令、语言模型参数校验、优先级与肖像兜底。"""

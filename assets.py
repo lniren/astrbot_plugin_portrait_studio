@@ -8,9 +8,10 @@ import sqlite3
 import unicodedata
 from contextlib import closing
 from pathlib import Path
+import threading
 from uuid import uuid4
 
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 MAX_IMAGE = 8 * 1024 * 1024
 MAX_REFS = 8
@@ -76,6 +77,8 @@ class AssetStore:
         self.images = self.root / "images"
         self.images.mkdir(parents=True, exist_ok=True)
         self.db = self.root / "assets.sqlite3"
+        self._thumbs = {}
+        self._thumb_lock = threading.Lock()
         with closing(sqlite3.connect(self.db)) as conn, conn:
             conn.execute(
                 "CREATE TABLE IF NOT EXISTS assets (id TEXT PRIMARY KEY, scope TEXT NOT NULL, body TEXT NOT NULL)"
@@ -102,14 +105,39 @@ class AssetStore:
             )
             return [json.loads(body) for (body,) in rows]
 
-    def read_image(self, key):
-        """只打开插件自己生成的图片编号。"""
+    def _image_path(self, key):
+        """校验插件自身生成的图片编号并确认磁盘文件存在。"""
         if not isinstance(key, str) or not re.fullmatch("[a-f0-9]{32}", key):
             raise InputError("素材图片编号无效。")
-        try:
-            return (self.images / (key + ".img")).read_bytes()
-        except FileNotFoundError as exc:
-            raise InputError("素材图片缺失，请管理员重新上传。") from exc
+        path = self.images / (key + ".img")
+        if not path.is_file():
+            raise InputError("素材图片缺失，请管理员重新上传。")
+        return path
+
+    def read_image(self, key):
+        """只打开插件自己生成的图片编号。"""
+        return self._image_path(key).read_bytes()
+
+    def read_thumbnail(self, key, size=192):
+        """生成并缓存轻量 WebP 缩略图，保留透明通道供卡片目录预览。"""
+        path = self._image_path(key)
+        with self._thumb_lock:
+            cached = self._thumbs.get(key)
+        if cached is not None:
+            return cached
+        raw = path.read_bytes()
+        image_type(raw)
+        with Image.open(io.BytesIO(raw)) as img:
+            thumb = ImageOps.exif_transpose(img).convert("RGBA")
+            thumb.thumbnail((size, size), Image.Resampling.LANCZOS)
+            buf = io.BytesIO()
+            thumb.save(buf, format="WEBP", quality=82)
+            data = buf.getvalue()
+        with self._thumb_lock:
+            if len(self._thumbs) >= 256:
+                self._thumbs.pop(next(iter(self._thumbs)), None)
+            self._thumbs[key] = data
+        return data
 
     def change(self, form, *, delete=False):
         """保存或删除档案，按版本检测并发编辑，提交失败时回滚新增文件。"""
@@ -148,6 +176,8 @@ class AssetStore:
                     (self.images / (key + ".img")).unlink(missing_ok=True)
                 raise
             for key in set(old.get("images", [])) - set(kept):
+                with self._thumb_lock:
+                    self._thumbs.pop(key, None)
                 (self.images / (key + ".img")).unlink(missing_ok=True)
         return uid
 
