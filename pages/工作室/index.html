@@ -3,112 +3,451 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>影绘工作室</title>
+    <title>影绘工作室 · Portrait Studio</title>
+    <link rel="stylesheet" href="tokens.css" />
     <link rel="stylesheet" href="studio.css" />
-    <script defer src="studio.js"></script>
+    <script type="module" src="studio.js"></script>
   </head>
   <body>
-    <header>
-      <h1>影绘<span>工作室</span></h1>
-      <nav aria-label="工作室">
-        <button id="libraryTab" aria-pressed="true">素材库</button
-        ><button id="settingsTab" aria-pressed="false">节点与试用</button>
-      </nav>
-    </header>
-    <p id="status" role="status" aria-live="polite">正在连接 AstrBot…</p>
-    <main id="library">
-      <aside>
-        <div class="bar">
-          <h2>素材目录</h2>
-          <button id="create">＋ 新建</button>
+    <div class="app-shell">
+      <!-- 顶部导航卡片 -->
+      <header class="topbar card">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="5" />
+              <circle cx="9" cy="9" r="2" />
+              <path d="m21 15-3.6-3.6a2 2 0 0 0-2.8 0L6 20" />
+            </svg>
+          </div>
+          <div class="brand-copy">
+            <div class="brand-title-row">
+              <h1>影绘工作室</h1>
+              <span id="connBadge" class="pill pill-neutral">连接中…</span>
+            </div>
+            <p id="summaryText" class="brand-sub">正在同步人物与画风档案…</p>
+          </div>
         </div>
-        <label
-          >筛选素材<input
-            id="search"
-            type="search"
-            placeholder="名称、别名或会话范围"
-        /></label>
-        <div id="records"></div>
-      </aside>
-      <form id="asset">
-        <h2 id="assetTitle">新建素材</h2>
-        <div class="grid">
-          <label
-            >类型<select id="kind">
-              <option value="person">人物</option>
-              <option value="style">风格</option>
-            </select></label
-          >
-          <label>主名<input id="name" required maxlength="60" /></label>
+
+        <div class="topbar-controls">
+          <nav class="seg-tabs" aria-label="工作室导航">
+            <button type="button" id="libraryTab" class="seg-tab" aria-pressed="true">
+              <span class="tab-icon" data-icon="library"></span>
+              <span>素材库</span>
+              <span id="assetCountBadge" class="tab-badge">0</span>
+            </button>
+            <button type="button" id="settingsTab" class="seg-tab" aria-pressed="false">
+              <span class="tab-icon" data-icon="sliders"></span>
+              <span>节点与试用</span>
+              <span id="nodeDot" class="status-dot" title="节点配置状态"></span>
+            </button>
+          </nav>
+
+          <div class="topbar-tools">
+            <button type="button" id="guideBtn" class="btn btn-ghost btn-sm" title="查看聊天指令与图号说明">
+              <span data-icon="help"></span>
+              <span class="hide-xs">使用指南</span>
+            </button>
+            <button type="button" id="themeBtn" class="btn btn-ghost btn-icon" title="切换深浅色预览" hidden>
+              <span data-icon="sunMoon"></span>
+            </button>
+          </div>
         </div>
-        <label
-          >可见范围<input
-            id="scope"
-            required
-            placeholder="group:平台实例:群号"
-          /><small
-            >群聊和私聊的完整范围可在会话中发送 /影绘 查看。跨群共享填
-            public。</small
-          ></label
-        >
-        <label
-          >别名<input id="aliases" placeholder="多个别名用逗号分隔"
-        /></label>
-        <label id="qqLabel"
-          >绑定 QQ<input id="qq" inputmode="numeric" pattern="[0-9]{1,24}"
-        /></label>
-        <label
-          >素材描述<textarea
-            id="description"
-            rows="3"
-            maxlength="2000"
-            placeholder="人物填外貌特征，风格填色彩、笔触或质感"
-          ></textarea>
-        </label>
-        <label
-          >参考图<input
-            id="files"
-            type="file"
-            multiple
-            accept="image/png,image/jpeg,image/webp"
-          /><small>每张最多 8 MiB，一份档案最多 8 张。</small></label
-        >
-        <div id="photos"></div>
-        <div class="actions">
-          <button class="primary">保存素材</button
-          ><button type="button" id="remove" hidden>删除档案</button
-          ><button type="button" id="cancelRemove" hidden>取消</button>
+      </header>
+
+      <!-- 屏幕阅读器实时播报区 & 离线横幅 -->
+      <p id="status" class="sr-only" role="status" aria-live="polite"></p>
+      <div id="hostAlert" class="alert-banner" hidden>
+        <span data-icon="alert"></span>
+        <span id="hostAlertText">请从 AstrBot 管理面板的「插件 -> 影绘 -> 工作室」打开此页面。</span>
+      </div>
+
+      <!-- 工作区 1：素材库（左目录卡片 + 右详情编辑卡片） -->
+      <main id="library" class="workspace-library">
+        <aside class="card directory-card" aria-label="素材目录">
+          <div class="card-head">
+            <div>
+              <h2>素材目录</h2>
+              <p class="card-sub">按角色身份与画风独立归档</p>
+            </div>
+            <button type="button" id="create" class="btn btn-primary btn-sm">
+              <span data-icon="plus"></span>
+              <span>新建素材</span>
+            </button>
+          </div>
+
+          <div class="filter-box">
+            <div class="search-wrap">
+              <span class="search-icon" data-icon="search"></span>
+              <input
+                id="search"
+                type="search"
+                aria-label="筛选素材"
+                placeholder="搜索名称、别名、QQ 或范围…"
+              />
+              <button type="button" id="clearSearch" class="search-clear" title="清空搜索" hidden>×</button>
+            </div>
+
+            <div class="filter-row">
+              <div class="kind-pills" role="group" aria-label="类型筛选">
+                <button type="button" class="filter-pill active" data-kind-filter="all">全部</button>
+                <button type="button" class="filter-pill" data-kind-filter="person">人物</button>
+                <button type="button" class="filter-pill" data-kind-filter="style">风格</button>
+              </div>
+              <select id="scopeFilter" class="scope-filter-select" aria-label="按可见范围筛选">
+                <option value="all">全部范围</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="records" class="records-list" role="list"></div>
+        </aside>
+
+        <section class="card editor-card" aria-labelledby="assetTitle">
+          <form id="asset" novalidate>
+            <div class="card-head editor-head">
+              <div class="editor-title-group">
+                <div class="title-line">
+                  <span id="editorModeBadge" class="pill pill-primary">新建档案</span>
+                  <h2 id="assetTitle">新建素材</h2>
+                  <span id="assetDirtyBadge" class="pill pill-warning" hidden>未保存修改</span>
+                </div>
+                <p id="editorSub" class="card-sub">保存后可在对应群聊或私聊中直接按名字调用</p>
+              </div>
+              <div class="editor-head-actions">
+                <button type="button" id="backToListBtn" class="btn btn-ghost btn-sm mobile-only">
+                  <span>↑ 返回目录</span>
+                </button>
+                <button type="button" id="copyCmdBtn" class="btn btn-secondary btn-sm" hidden>
+                  <span data-icon="copy"></span>
+                  <span>复制调用口令</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 隐藏原生 select 以保持无障碍与表单兼容，外层提供视觉卡片单选 -->
+            <div class="form-section">
+              <span class="field-label">档案类型</span>
+              <select id="kind" class="sr-only" aria-label="档案类型">
+                <option value="person">人物</option>
+                <option value="style">风格</option>
+              </select>
+              <div class="kind-cards" role="radiogroup" aria-label="选择档案类型">
+                <button type="button" class="kind-card active" data-kind-option="person" role="radio" aria-checked="true">
+                  <span class="kind-card-icon kind-person" data-icon="user"></span>
+                  <span class="kind-card-body">
+                    <strong>人物档案</strong>
+                    <small>固定角色外貌与参考立绘，支持绑定群友 QQ</small>
+                  </span>
+                </button>
+                <button type="button" class="kind-card" data-kind-option="style" role="radio" aria-checked="false">
+                  <span class="kind-card-icon kind-style" data-icon="palette"></span>
+                  <span class="kind-card-body">
+                    <strong>风格档案</strong>
+                    <small>固定色彩、笔触与材质，可与任意人物组合</small>
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            <div class="form-section grid-2">
+              <div class="field">
+                <div class="field-head">
+                  <label for="name" class="field-label">主名 <span class="req">*</span></label>
+                  <span id="nameCount" class="char-count">0 / 60</span>
+                </div>
+                <input id="name" required maxlength="60" placeholder="例如：小林 / 赛博水彩" />
+              </div>
+
+              <div class="field" id="qqLabel">
+                <div class="field-head">
+                  <label for="qq" class="field-label">绑定 QQ 号</label>
+                  <span class="field-opt">选填</span>
+                </div>
+                <input
+                  id="qq"
+                  inputmode="numeric"
+                  pattern="[0-9]{1,24}"
+                  placeholder="群内 @ 对方时优先匹配此档案"
+                />
+              </div>
+            </div>
+
+            <div class="form-section field">
+              <div class="field-head">
+                <label for="aliasInput" class="field-label">别名列表</label>
+                <span id="aliasCount" class="field-opt">0 / 20 个</span>
+              </div>
+              <input id="aliases" type="hidden" />
+              <div id="aliasBox" class="tag-input-box">
+                <div id="aliasChips" class="tag-chips"></div>
+                <input
+                  id="aliasInput"
+                  type="text"
+                  maxlength="60"
+                  placeholder="输入昵称或简称后按回车 / 逗号添加…"
+                />
+              </div>
+              <small class="field-hint">匹配时自动忽略大小写与全半角差异。</small>
+            </div>
+
+            <div class="form-section field">
+              <div class="field-head">
+                <label for="scope" class="field-label">可见范围 <span class="req">*</span></label>
+                <span id="scopeParsedBadge" class="scope-status">未填写</span>
+              </div>
+              <input
+                id="scope"
+                class="mono-input"
+                required
+                placeholder="public 或 group:平台实例:群号 / private:平台实例:QQ号"
+              />
+              <div class="quick-picks">
+                <span class="quick-picks-label">快捷点选：</span>
+                <div id="scopeQuickChips" class="quick-chips"></div>
+              </div>
+              <small class="field-hint">在目标群或私聊发送 <code>/影绘</code> 可查看会话范围；填 <code>public</code> 表示跨会话公共可用。</small>
+            </div>
+
+            <div class="form-section field">
+              <div class="field-head">
+                <label for="description" class="field-label">素材描述</label>
+                <span id="descCount" class="char-count">0 / 2000</span>
+              </div>
+              <textarea
+                id="description"
+                rows="3"
+                maxlength="2000"
+                placeholder="人物填固定外貌特征（发型、瞳色、配饰等）；风格填色彩、笔触或画面质感"
+              ></textarea>
+              <small class="field-hint">至少填写文字描述或上传 1 张参考图（两者皆填效果更稳）。</small>
+            </div>
+
+            <div class="form-section field">
+              <div class="field-head">
+                <span class="field-label">参考图库</span>
+                <span id="photoQuota" class="pill pill-neutral">0 / 8 张</span>
+              </div>
+
+              <label for="files" id="dropzone" class="dropzone">
+                <input
+                  id="files"
+                  type="file"
+                  multiple
+                  accept="image/png,image/jpeg,image/webp"
+                />
+                <span class="dropzone-icon" data-icon="upload"></span>
+                <span class="dropzone-title">点击选择图片、拖拽文件至此，或按 <kbd>Ctrl+V</kbd> 粘贴图片</span>
+                <span class="dropzone-sub">支持静态 PNG / JPEG / WebP · 单张 ≤ 8 MiB · 单份档案最多 8 张（合计 ≤ 24 MiB）</span>
+              </label>
+
+              <div id="photos" class="photo-grid"></div>
+            </div>
+
+            <div class="form-footer">
+              <div class="footer-left">
+                <button type="submit" id="saveAssetBtn" class="btn btn-primary">
+                  <span data-icon="check"></span>
+                  <span>保存素材</span>
+                </button>
+                <button type="button" id="resetAssetBtn" class="btn btn-ghost" hidden>放弃修改</button>
+              </div>
+              <div class="footer-right">
+                <button type="button" id="remove" class="btn btn-danger-soft" hidden>
+                  <span data-icon="trash"></span>
+                  <span>删除档案</span>
+                </button>
+                <button type="button" id="cancelRemove" class="btn btn-ghost" hidden>取消</button>
+              </div>
+            </div>
+          </form>
+        </section>
+      </main>
+
+      <!-- 工作区 2：节点与会话配置 -->
+      <section id="settingsPane" class="workspace-settings" hidden>
+        <form id="settings" novalidate>
+          <div class="settings-banner card">
+            <div>
+              <div class="title-line">
+                <h2>节点与会话配置</h2>
+                <span id="settingsDirtyBadge" class="pill pill-warning" hidden>未保存修改</span>
+              </div>
+              <p class="card-sub">配置官方 OpenAI Images 或 Gemini 原生生图接口，以及允许触发影绘的群聊与私聊名单</p>
+            </div>
+            <button type="submit" id="saveSettingsTopBtn" class="btn btn-primary">
+              <span data-icon="check"></span>
+              <span>保存配置</span>
+            </button>
+          </div>
+
+          <div class="settings-grid-2" id="nodes"></div>
+
+          <div class="card settings-card">
+            <div class="card-head">
+              <div>
+                <h3>角色与默认画风</h3>
+                <p class="card-sub">用于「/影绘自拍」默认机器人形象及未指定风格时的兜底画风</p>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="field">
+                <div class="field-head">
+                  <label for="bot_name" class="field-label">机器人角色名</label>
+                  <span id="botNameHint" class="field-opt">选填</span>
+                </div>
+                <input id="bot_name" placeholder="填写已建档的人物主名或别名" />
+                <div class="quick-picks">
+                  <span class="quick-picks-label">可选人物：</span>
+                  <div id="botQuickChips" class="quick-chips"></div>
+                </div>
+              </div>
+
+              <div class="field">
+                <div class="field-head">
+                  <label for="default_style" class="field-label">普通生图默认画风</label>
+                  <span class="field-opt">自拍默认使用自然手机镜头</span>
+                </div>
+                <input id="default_style" placeholder="例如：自然配色、清晰构图" />
+                <div class="quick-picks">
+                  <span class="quick-picks-label">常用预设：</span>
+                  <div id="styleQuickChips" class="quick-chips"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card settings-card">
+            <div class="card-head">
+              <div>
+                <h3>开放会话白名单</h3>
+                <p class="card-sub">未开放会话发送 <code>/影绘</code> 会返回自身范围标识，粘贴到下方即可授权；未授权会话会自动隐藏影绘 LLM 工具</p>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <!-- 隐藏 textarea 保持数据结构清晰，上层提供可视化芯片列表 -->
+              <div class="scope-manager">
+                <div class="field-head">
+                  <label for="groupAddInput" class="field-label">试用群聊</label>
+                  <span id="groupsCount" class="pill pill-neutral">0 个群</span>
+                </div>
+                <textarea id="groups" hidden></textarea>
+                <div class="scope-add-row">
+                  <input
+                    id="groupAddInput"
+                    class="mono-input"
+                    placeholder="粘贴 group:平台实例:群号（支持多行）"
+                  />
+                  <button type="button" id="groupAddBtn" class="btn btn-secondary">添加</button>
+                </div>
+                <div id="groupsList" class="scope-chip-list"></div>
+              </div>
+
+              <div class="scope-manager">
+                <div class="field-head">
+                  <label for="privateAddInput" class="field-label">试用私聊</label>
+                  <span id="privatesCount" class="pill pill-neutral">0 人</span>
+                </div>
+                <textarea id="private_users" hidden></textarea>
+                <div class="scope-add-row">
+                  <input
+                    id="privateAddInput"
+                    class="mono-input"
+                    placeholder="粘贴 private:平台实例:QQ号（支持多行）"
+                  />
+                  <button type="button" id="privateAddBtn" class="btn btn-secondary">添加</button>
+                </div>
+                <div id="privatesList" class="scope-chip-list"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-footer-bar card">
+            <span class="card-sub">API Key 仅写入插件本地 SQLite，读取时始终脱敏；留空保存将保留原密钥。</span>
+            <div class="footer-right">
+              <button type="button" id="resetSettingsBtn" class="btn btn-ghost" hidden>撤销更改</button>
+              <button type="submit" id="saveSettingsBtn" class="btn btn-primary">
+                <span data-icon="check"></span>
+                <span>保存配置</span>
+              </button>
+            </div>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <!-- 悬浮 Toast 容器 -->
+    <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+    <!-- 图片大图灯箱 -->
+    <div id="lightbox" class="modal-backdrop" hidden>
+      <div class="lightbox-dialog" role="dialog" aria-modal="true" aria-label="参考图预览">
+        <div class="lightbox-bar">
+          <span id="lightboxCaption" class="lightbox-caption">参考图</span>
+          <div class="lightbox-actions">
+            <button type="button" id="lightboxPrev" class="btn btn-ghost btn-icon" title="上一张 (←)">‹</button>
+            <button type="button" id="lightboxNext" class="btn btn-ghost btn-icon" title="下一张 (→)">›</button>
+            <button type="button" id="lightboxClose" class="btn btn-ghost btn-icon" title="关闭 (Esc)">✕</button>
+          </div>
         </div>
-      </form>
-    </main>
-    <section id="settingsPane" hidden>
-      <form id="settings">
-        <h2>生图节点</h2>
-        <div class="grid" id="nodes"></div>
-        <h2>会话与画风</h2>
-        <label
-          >试用群<textarea
-            id="groups"
-            rows="2"
-            placeholder="group:平台实例:群号，每行一个"
-          ></textarea>
-        </label>
-        <label
-          >试用私聊<textarea
-            id="private_users"
-            rows="2"
-            placeholder="private:平台实例:QQ号，每行一个"
-          ></textarea>
-        </label>
-        <div class="grid">
-          <label
-            >机器人角色名<input
-              id="bot_name"
-              placeholder="填写可见人物档案名" /></label
-          ><label>普通生图默认画风<input id="default_style" /></label>
+        <div class="lightbox-stage">
+          <img id="lightboxImg" alt="参考图大图预览" />
         </div>
-        <button class="primary">保存配置</button>
-      </form>
-    </section>
+      </div>
+    </div>
+
+    <!-- 使用指南弹窗 -->
+    <div id="guideModal" class="modal-backdrop" hidden>
+      <div class="modal-card card" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+        <div class="card-head">
+          <div>
+            <h3 id="guideTitle">影绘聊天口令与多图规则速查</h3>
+            <p class="card-sub">支持指定人物身份、分离画风参考与底图编辑</p>
+          </div>
+          <button type="button" id="guideClose" class="btn btn-ghost btn-icon" aria-label="关闭">✕</button>
+        </div>
+        <div class="guide-body">
+          <div class="guide-grid">
+            <div class="guide-item">
+              <strong>机器人 / 指定角色自拍</strong>
+              <code>/影绘自拍</code>
+              <code>/影绘 生成 小林 和 阿白 的自拍</code>
+            </div>
+            <div class="guide-item">
+              <strong>多图分离身份与画风</strong>
+              <code>/影绘 图1是小林，图2是阿白，图3只参考画风，让他们在海边合照</code>
+            </div>
+            <div class="guide-item">
+              <strong>档案角色 + 临时风格图</strong>
+              <code>/影绘 用图1的画风画已建档的小林</code>
+            </div>
+            <div class="guide-item">
+              <strong>底图风格转换与引用图混用</strong>
+              <code>/影绘 把图2改成图1的风格</code>
+              <code>/影绘 引用图1是小林，图1是阿白，一起喝茶</code>
+            </div>
+          </div>
+          <ul class="guide-notes">
+            <li><strong>图号空间独立：</strong>当前消息附件按顺序记为 <code>图1..图N</code>，回复引用的消息图片记为 <code>引用图1..引用图N</code>。</li>
+            <li><strong>参考优先级：</strong>聊天临时提供的人物参考图优先于档案图；显式写出的画风优先于默认画风。</li>
+            <li><strong>故障切换策略：</strong>仅当主节点明确返回 HTTP <code>429</code> 或 <code>503</code> 时才会自动切换备用节点，超时或状态不明不会重复扣费重发。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 自定义确认弹窗（避免受限 iframe 拦截原生 window.confirm） -->
+    <div id="confirmModal" class="modal-backdrop" hidden>
+      <div class="modal-card modal-sm card" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
+        <h3 id="confirmTitle">确认操作</h3>
+        <p id="confirmDesc" class="confirm-desc"></p>
+        <div class="confirm-actions">
+          <button type="button" id="confirmCancel" class="btn btn-ghost">取消</button>
+          <button type="button" id="confirmOk" class="btn btn-danger">确认</button>
+        </div>
+      </div>
+    </div>
   </body>
 </html>

@@ -1,0 +1,135 @@
+/* 影绘工作室 Design Tokens —— 原生对接 AstrBot 4.30+ Bridge 主题变量与深浅色模式 */
+:root {
+  color-scheme: light;
+
+  /* 默认浅色回退值（贴合 AstrBot Vuetify Berry 面板配色） */
+  --ab-fallback-primary: #5e35b1;
+  --ab-fallback-on-primary: #ffffff;
+  --ab-fallback-secondary: #1e88e5;
+  --ab-fallback-bg: #eef2f6;
+  --ab-fallback-surface: #ffffff;
+  --ab-fallback-text: #1d2630;
+  --ab-fallback-text-muted: #697586;
+  --ab-fallback-border: #e3e8ef;
+  --ab-fallback-error: #d92d20;
+
+  /* 语义化颜色：优先消费 AstrBot 宿主注入的 --astrbot-color-* */
+  --c-primary: var(--astrbot-color-primary, var(--ab-fallback-primary));
+  --c-on-primary: var(--astrbot-color-on-primary, var(--ab-fallback-on-primary));
+  --c-secondary: var(--astrbot-color-secondary, var(--ab-fallback-secondary));
+  --c-bg: var(--astrbot-color-background, var(--ab-fallback-bg));
+  --c-surface: var(--astrbot-color-surface, var(--ab-fallback-surface));
+  --c-text: var(--astrbot-color-text, var(--ab-fallback-text));
+  --c-text-muted: var(--astrbot-color-text-secondary, var(--ab-fallback-text-muted));
+  --c-border: var(--astrbot-color-border, var(--ab-fallback-border));
+  --c-error: var(--astrbot-color-error, var(--ab-fallback-error));
+
+  /* 状态语义色 */
+  --c-success: #12b76a;
+  --c-warning: #f79009;
+
+  /* 动态派生层级色（随宿主自定义主题色实时联动） */
+  --c-primary-soft: #ede7f6;
+  --c-primary-soft: color-mix(in srgb, var(--c-primary) 11%, var(--c-surface));
+  --c-primary-border: #b39ddb;
+  --c-primary-border: color-mix(in srgb, var(--c-primary) 34%, var(--c-border));
+  --c-primary-hover: #512da8;
+  --c-primary-hover: color-mix(in srgb, var(--c-primary) 88%, #000000);
+  --c-primary-ring: rgba(94, 53, 177, 0.22);
+  --c-primary-ring: color-mix(in srgb, var(--c-primary) 22%, transparent);
+
+  --c-secondary-soft: #e3f2fd;
+  --c-secondary-soft: color-mix(in srgb, var(--c-secondary) 12%, var(--c-surface));
+  --c-secondary-border: color-mix(in srgb, var(--c-secondary) 32%, var(--c-border));
+
+  --c-success-soft: color-mix(in srgb, var(--c-success) 13%, var(--c-surface));
+  --c-warning-soft: color-mix(in srgb, var(--c-warning) 14%, var(--c-surface));
+  --c-error-soft: color-mix(in srgb, var(--c-error) 11%, var(--c-surface));
+  --c-error-border: color-mix(in srgb, var(--c-error) 35%, var(--c-border));
+
+  --c-surface-subtle: #f8fafc;
+  --c-surface-subtle: color-mix(in srgb, var(--c-text) 3.2%, var(--c-surface));
+  --c-surface-hover: #f1f5f9;
+  --c-surface-hover: color-mix(in srgb, var(--c-text) 5.8%, var(--c-surface));
+  --c-input-bg: var(--c-surface);
+
+  /* 透明图棋盘格底纹 */
+  --c-checker-a: color-mix(in srgb, var(--c-text) 6%, var(--c-surface));
+  --c-checker-b: var(--c-surface);
+
+  /* 圆角、阴影与排版 */
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-pill: 999px;
+
+  --shadow-card: 0 1px 3px rgba(16, 24, 40, 0.04), 0 1px 2px rgba(16, 24, 40, 0.02);
+  --shadow-elevated: 0 10px 28px -6px rgba(16, 24, 40, 0.14), 0 4px 10px -4px rgba(16, 24, 40, 0.08);
+  --shadow-tab: 0 1px 3px rgba(16, 24, 40, 0.08);
+
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", "PingFang SC",
+    "Hiragino Sans GB", "HarmonyOS Sans SC", "Microsoft YaHei UI",
+    "Microsoft YaHei", sans-serif;
+  --font-mono:
+    "JetBrains Mono", "Cascadia Code", "SFMono-Regular", Consolas,
+    "Liberation Mono", monospace;
+
+  --ease: 160ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* 深色模式：响应 AstrBot 宿主自动维护的 html[data-theme="dark"] */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --ab-fallback-primary: #8b5cf6;
+  --ab-fallback-on-primary: #ffffff;
+  --ab-fallback-secondary: #38bdf8;
+  --ab-fallback-bg: #111936;
+  --ab-fallback-surface: #1a223f;
+  --ab-fallback-text: #eef2f6;
+  --ab-fallback-text-muted: #94a3b8;
+  --ab-fallback-border: #2a3558;
+  --ab-fallback-error: #f87171;
+
+  --c-success: #34d399;
+  --c-warning: #fbbf24;
+
+  --c-primary-hover: color-mix(in srgb, var(--c-primary) 86%, #ffffff);
+  --c-surface-subtle: color-mix(in srgb, #ffffff 4.5%, var(--c-surface));
+  --c-surface-hover: color-mix(in srgb, #ffffff 8%, var(--c-surface));
+  --c-input-bg: color-mix(in srgb, #000000 18%, var(--c-surface));
+  --c-checker-a: color-mix(in srgb, #ffffff 8%, var(--c-surface));
+
+  --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.22);
+  --shadow-elevated: 0 16px 36px -6px rgba(0, 0, 0, 0.52);
+  --shadow-tab: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+/* 独立打开且未显式指定 data-theme 时跟随操作系统深色偏好 */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ab-fallback-primary: #8b5cf6;
+    --ab-fallback-on-primary: #ffffff;
+    --ab-fallback-secondary: #38bdf8;
+    --ab-fallback-bg: #111936;
+    --ab-fallback-surface: #1a223f;
+    --ab-fallback-text: #eef2f6;
+    --ab-fallback-text-muted: #94a3b8;
+    --ab-fallback-border: #2a3558;
+    --ab-fallback-error: #f87171;
+    --c-success: #34d399;
+    --c-warning: #fbbf24;
+    --c-primary-hover: color-mix(in srgb, var(--c-primary) 86%, #ffffff);
+    --c-surface-subtle: color-mix(in srgb, #ffffff 4.5%, var(--c-surface));
+    --c-surface-hover: color-mix(in srgb, #ffffff 8%, var(--c-surface));
+    --c-input-bg: color-mix(in srgb, #000000 18%, var(--c-surface));
+    --c-checker-a: color-mix(in srgb, #ffffff 8%, var(--c-surface));
+    --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.22);
+    --shadow-elevated: 0 16px 36px -6px rgba(0, 0, 0, 0.52);
+    --shadow-tab: 0 1px 3px rgba(0, 0, 0, 0.35);
+  }
+}

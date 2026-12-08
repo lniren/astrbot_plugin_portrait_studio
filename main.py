@@ -139,16 +139,20 @@ class PortraitStudio(Star):
         return await self.admin_api(save)
 
     async def preview(self):
-        """只接受本插件生成的图片 ID，返回管理员预览。"""
+        """只接受本插件生成的图片 ID，返回管理员原图或轻量缩略图预览。"""
 
         async def read():
             """校验图片并生成 data URL。"""
-            data = await asyncio.to_thread(
-                self.store.read_image, request.query.get("id", "")
-            )
+            image_id = request.query.get("id", "")
+            if request.query.get("thumb", "") == "1":
+                data = await asyncio.to_thread(self.store.read_thumbnail, image_id)
+                mime = "image/webp"
+            else:
+                data = await asyncio.to_thread(self.store.read_image, image_id)
+                mime = image_type(data)
             return (
                 "data:"
-                + image_type(data)
+                + mime
                 + ";base64,"
                 + base64.b64encode(data).decode("ascii")
             )

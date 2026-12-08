@@ -1,5 +1,6 @@
 """在真实 AstrBot SDK 下联测管理接口、消息段、指令及工具入口。"""
 
+import base64
 import importlib.util
 import json
 import sys
@@ -90,6 +91,26 @@ class HostTest(unittest.IsolatedAsyncioTestCase):
         for user, expected in [("other", "error"), ("dashboard-owner", "ok")]:
             with patch.object(self.module, "request", SimpleNamespace(username=user)):
                 self.assertEqual((await self.plugin.state())["status"], expected)
+        uid = self.plugin.store.change(
+            dict(
+                kind="person",
+                scope=GROUP,
+                name="Ana",
+                aliases=[],
+                qq="",
+                description="",
+                images=[{"upload": base64.b64encode(RED).decode()}],
+            )
+        )
+        img_id = next(a for a in self.plugin.store.listing() if a["id"] == uid)["images"][0]
+        with patch.object(
+            self.module,
+            "request",
+            SimpleNamespace(username="dashboard-owner", query={"id": img_id, "thumb": "1"}),
+        ):
+            res = await self.plugin.preview()
+            self.assertEqual(res["status"], "ok")
+            self.assertTrue(res["data"].startswith("data:image/webp;base64,"))
 
     async def test_unload_routes(self):
         """关闭插件时只清理旧实例的四个后台接口。"""
